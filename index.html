@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>For My Lily Pad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Quicksand:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #030308;
+      touch-action: manipulation;
+      font-family: 'Quicksand', sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ปุ่ม Look closer? */
+    #lookBtn {
+      position: fixed;
+      left: 50%;
+      bottom: 10%;
+      transform: translate(-50%, 16px);
+      padding: 14px 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 220, 245, 0.42);
+      background: rgba(14, 10, 24, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff2fb;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(20px, 2.8vw, 26px);
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 0 24px rgba(255, 110, 210, 0.25), inset 0 0 14px rgba(255, 190, 235, 0.12);
+      transition: opacity 1.1s ease, transform 1.1s ease, box-shadow 0.3s ease, background 0.3s ease;
+      z-index: 10;
+    }
+
+    #lookBtn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+      animation: btnFloat 3.2s ease-in-out infinite 1.1s;
+    }
+
+    #lookBtn:hover, #lookBtn:active {
+      background: rgba(255, 120, 210, 0.22);
+      box-shadow: 0 0 34px rgba(255, 130, 220, 0.55), inset 0 0 18px rgba(255, 220, 245, 0.25);
+    }
+
+    #lookBtn.hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translate(-50%, 18px) scale(0.94) !important;
+      animation: none !important;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    @keyframes btnFloat {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -6px); }
+    }
+
+    /* แคปชั่นตอนเฉลย */
+    #captionBox {
+      position: fixed;
+      left: 50%;
+      bottom: 8%;
+      transform: translateX(-50%);
+      width: min(88vw, 660px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .cap-line {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(20px, 3vw, 31px);
+      line-height: 1.45;
+      color: rgba(235, 255, 244, 0.94);
+      text-shadow: 0 0 18px rgba(90, 245, 175, 0.32), 0 2px 10px rgba(0, 0, 0, 0.85);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 1.3s ease, transform 1.3s ease;
+    }
+
+    .cap-line.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cap-line.second {
+      transition-delay: 0.9s;
+      color: #c8ffe3;
+    }
+
+    /* คำใบ้เล็กๆ ให้จิ้มน้องกบ */
+    #tapHint {
+      margin-top: 14px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: lowercase;
+      color: rgba(175, 245, 210, 0.42);
+      opacity: 0;
+      transition: opacity 1.2s ease 2.4s;
+    }
+
+    #tapHint.show {
+      opacity: 1;
+    }
+
+    /* ปุ่มเล่นซ้ำมุมขวาบน */
+    #replayBtn {
+      position: fixed;
+      top: 22px;
+      right: 22px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(160, 255, 210, 0.28);
+      background: rgba(6, 16, 14, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(210, 255, 232, 0.8);
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.3s ease, background 0.3s ease;
+      z-index: 12;
+    }
+
+    #replayBtn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #replayBtn:active {
+      transform: rotate(-180deg) scale(0.92);
+      background: rgba(90, 240, 170, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <button id="lookBtn" type="button">Look closer?</button>
+
+  <div id="captionBox">
+    <p class="cap-line first">Even in a garden full of blooming lotuses,</p>
+    <p class="cap-line second">I’d still choose this lily pad every time.</p>
+    <p id="tapHint">( tap the frog )</p>
+  </div>
+
+  <button id="replayBtn" type="button" title="Watch again" aria-label="Watch again">↺</button>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const lookBtn = document.getElementById('lookBtn');
+    const capFirst = document.querySelector('.cap-line.first');
+    const capSecond = document.querySelector('.cap-line.second');
+    const tapHint = document.getElementById('tapHint');
+    const replayBtn = document.getElementById('replayBtn');
+
+    let W = 0, H = 0, DPR = 1;
+    let lotuses = [];
+    let fireflies = [];
+    let lilyPad = null;
+    let ripples = [];
+    let hearts = [];
+
+    // สถานะฉาก: 'GARDEN' | 'ZOOMING' | 'REVEAL' | 'RETURNING'
+    let state = 'GARDEN';
+    let zoom = 0; // 0 = สวนดอกบัว, 1 = ใบบัว + กบ
+    let zoomStart = 0;
+    const ZOOM_DURATION = 2600;
+    let revealTime = 0;
+    let btnTimer = null;
+
+    // สถานะน้องกบ
+    const frog = {
+      hopT: 1, // 0..1 แอนิเมชันกระโดด
+      blinkT: 0,
+      nextBlink: 2.5,
+      happyUntil: 0,
+      lookX: 0,
+      lookY: 0,
+      targetLookX: 0,
+      targetLookY: 0,
+      nextLook: 1.8,
+      hitX: 0,
+      hitY: 0,
+      hitR: 50
+    };
+
+    function rand(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - x, 3);
+    }
+
+    // โทนสีดอกบัวหลากหลายเฉดในสวน
+    const PALETTES = [
+      { h1: 315, h2: 340, tip: '#ffd9f5', glow: 'rgba(255, 85, 190, 0.24)' }, // ชมพูบานเย็นนีออน
+      { h1: 268, h2: 295, tip: '#ecd9ff', glow: 'rgba(180, 105, 255, 0.24)' }, // ม่วงลาเวนเดอร์
+      { h1: 192, h2: 215, tip: '#dff8ff', glow: 'rgba(85, 210, 255, 0.22)' },  // ฟ้าครามเรืองแสง
+      { h1: 342, h2: 12,  tip: '#ffe6dc', glow: 'rgba(255, 130, 145, 0.23)' }, // ชมพูพีชโรสโกลด์
+      { h1: 292, h2: 320, tip: '#f9d8ff', glow: 'rgba(230, 95, 240, 0.24)' }   // ม่วงอมชมพูออร์คิด
+    ];
+
+    // สร้างดอกบัว 1 ดอก (ไม่มีใบบัวเลย)
+    function createLotus(x, y, radius, palette, depth) {
+      const petals = [];
+      const layers = [
+        { count: 9, len: radius * 1.0,  wid: radius * 0.30, offset: 0 },
+        { count: 8, len: radius * 0.78, wid: radius * 0.25, offset: 0.38 },
+        { count: 7, len: radius * 0.52, wid: radius * 0.20, offset: 0.15 }
+      ];
+
+      for (let l = 0; l < layers.length; l++) {
+        const lay = layers[l];
+        for (let i = 0; i < lay.count; i++) {
+          const angle = (i / lay.count) * Math.PI * 2 + lay.offset + rand(-0.08, 0.08);
+          const hairs = [];
+          const dots = [];
+
+          // ขนฟุ้งเรืองแสงรอบกลีบ
+          const hairCount = Math.floor(14 + depth * 12);
+          for (let h = 0; h < hairCount; h++) {
+            const t = rand(0.22, 1.0);
+            const side = Math.random() < 0.5 ? -1 : 1;
+            const halfW = Math.sin(t * Math.PI) * Math.pow(1 - t * 0.25, 0.8) * lay.wid;
+            const lx = t * lay.len;
+            const ly = side * halfW;
+            const ha = side * rand(0.35, 1.35);
+            const hlen = rand(5, 16) * (radius / 110) * (0.5 + t * 0.6);
+            hairs.push({
+              x1: lx, y1: ly,
+              x2: lx + Math.cos(ha) * hlen,
+              y2: ly + Math.sin(ha) * hlen,
+              hue: rand(palette.h1, palette.h2),
+              alpha: rand(0.14, 0.38)
+            });
+          }
+
+          // จุดแสงละอองในกลีบ
+          const dotCount = Math.floor(12 + depth * 10);
+          for (let d = 0; d < dotCount; d++) {
+            const t = rand(0.15, 0.98);
+            const halfW = Math.sin(t * Math.PI) * lay.wid * 0.85;
+            dots.push({
+              x: t * lay.len,
+              y: (Math.random() - 0.5) * 2 * halfW,
+              r: rand(0.6, 1.5),
+              hue: rand(palette.h1, palette.h2),
+              alpha: rand(0.2, 0.55)
+            });
+          }
+
+          petals.push({
+            angle,
+            len: lay.len,
+            wid: lay.wid,
+            layer: l,
+            hue: rand(palette.h1, palette.h2),
+            hairs,
+            dots,
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+      }
+
+      // ทิศทางแหวกออกเมื่อกดซูม
+      const dx = x - W * 0.5;
+      const dy = y - H * 0.5;
+      const dist = Math.hypot(dx, dy) || 1;
+      // ถ้าอยู่ใกล้กลางมาก ให้สุ่มทิศแหวกออกไปด้านข้าง
+      const pushAngle = dist < 40 ? rand(0, Math.PI * 2) : Math.atan2(dy, dx);
+
+      return {
+        x, y, radius, palette, depth,
+        petals,
+        phase: rand(0, Math.PI * 2),
+        rotSpeed: rand(-0.04, 0.04),
+        pushX: Math.cos(pushAngle),
+        pushY: Math.sin(pushAngle),
+        pushDist: Math.max(W, H) * (0.55 + depth * 0.35)
+      };
+    }
+
+    // สร้างใบบัวพระเอก (ชัด สวย มีรอยเว้า เส้นใบ หยดน้ำค้าง และขอบเรืองแสง)
+    function createLilyPad() {
+      const r = Math.min(W, H) * 0.225;
+      const notchAngle = 0.52; // รอยเว้าด้านล่างขวา
+      const veins = [];
+      const veinCount = 19;
+
+      for (let i = 0; i < veinCount; i++) {
+        const a = (i / veinCount) * Math.PI * 2;
+        const diff = Math.abs(Math.atan2(Math.sin(a - notchAngle), Math.cos(a - notchAngle)));
+        if (diff < 0.24) continue;
+        veins.push({
+          angle: a,
+          len: r * rand(0.88, 0.96),
+          bend: rand(-0.07, 0.07)
+        });
+      }
+
+      // ละอองขอบใบบัวให้เข้ากับสไตล์นีออน
+      const rimFuzz = [];
+      for (let i = 0; i < 190; i++) {
+        const a = rand(0, Math.PI * 2);
+        const diff = Math.abs(Math.atan2(Math.sin(a - notchAngle), Math.cos(a - notchAngle)));
+        if (diff < 0.16) continue;
+        const dist = r * rand(0.92, 1.01);
+        const len = rand(4, 13) * (r / 170);
+        rimFuzz.push({
+          a, dist, len,
+          hue: rand(128, 162),
+          alpha: rand(0.18, 0.5),
+          phase: rand(0, Math.PI * 2)
+        });
+      }
+
+      // ละอองจุดบนพื้นผิวใบ
+      const surfaceDots = [];
+      for (let i = 0; i < 160; i++) {
+        const a = rand(0, Math.PI * 2);
+        const diff = Math.abs(Math.atan2(Math.sin(a - notchAngle), Math.cos(a - notchAngle)));
+        if (diff < 0.18) continue;
+        const dist = Math.sqrt(Math.random()) * r * 0.92;
+        surfaceDots.push({
+          x: Math.cos(a) * dist,
+          y: Math.sin(a) * dist * 0.68,
+          r: rand(0.7, 1.8),
+          hue: rand(125, 160),
+          alpha: rand(0.16, 0.45),
+          phase: rand(0, Math.PI * 2)
+        });
+      }
+
+      // หยดน้ำค้างวิบวับบนใบบัว
+      const dews = [
+        { x: r * 0.44,  y: -r * 0.16, r: r * 0.036 },
+        { x: r * 0.55,  y: -r * 0.04, r: r * 0.022 },
+        { x: -r * 0.56, y: r * 0.14,  r: r * 0.030 },
+        { x: -r * 0.42, y: r * 0.28,  r: r * 0.019 }
+      ];
+
+      return { r, aspectY: 0.68, notchAngle, veins, rimFuzz, surfaceDots, dews };
+    }
+
+    function initScene() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      const minDim = Math.min(W, H);
+
+      // จัดวางสวนดอกบัวให้เต็มจอสวยงาม ไม่มีช่องโหว่ และไม่มีใบบัว
+      const layout = [
+        // ดอกพื้นหลัง (เล็กกว่าหน่อย)
+        { x: 0.14, y: 0.18, s: 0.14, p: 2, d: 0.3 },
+        { x: 0.85, y: 0.16, s: 0.15, p: 1, d: 0.35 },
+        { x: 0.50, y: 0.13, s: 0.16, p: 3, d: 0.4 },
+        { x: 0.12, y: 0.82, s: 0.15, p: 4, d: 0.4 },
+        { x: 0.88, y: 0.80, s: 0.16, p: 2, d: 0.45 },
+        { x: 0.46, y: 0.86, s: 0.15, p: 0, d: 0.45 },
+        // ดอกชั้นกลาง
+        { x: 0.26, y: 0.36, s: 0.19, p: 1, d: 0.65 },
+        { x: 0.76, y: 0.34, s: 0.20, p: 0, d: 0.7 },
+        { x: 0.24, y: 0.66, s: 0.19, p: 3, d: 0.75 },
+        { x: 0.74, y: 0.66, s: 0.19, p: 4, d: 0.75 },
+        // ดอกหน้าสุด (ปิดบังกลางจอไว้ ก่อนจะแหวกออก!)
+        { x: 0.50, y: 0.48, s: 0.24, p: 0, d: 1.0 },
+        { x: 0.36, y: 0.54, s: 0.17, p: 2, d: 0.9 },
+        { x: 0.64, y: 0.52, s: 0.17, p: 1, d: 0.9 }
+      ];
+
+      lotuses = layout.map(item =>
+        createLotus(
+          item.x * W + rand(-18, 18),
+          item.y * H + rand(-18, 18),
+          item.s * minDim,
+          PALETTES[item.p],
+          item.d
+        )
+      );
+
+      // ละอองหิ่งห้อยลอยในอากาศ
+      fireflies = [];
+      for (let i = 0; i < 65; i++) {
+        fireflies.push({
+          x: rand(0, W),
+          y: rand(0, H),
+          r: rand(0.9, 2.3),
+          vx: rand(-8, 8),
+          vy: rand(-12, -3),
+          hueGarden: rand(280, 345),
+          huePad: rand(125, 165),
+          phase: rand(0, Math.PI * 2)
+        });
+      }
+
+      lilyPad = createLilyPad();
+    }
+
+    // วาดดอกบัว 1 ดอก
+    function drawLotus(lotus, t, zEase) {
+      const alpha = Math.max(0, 1 - zEase * 1.15);
+      if (alpha <= 0.01) return;
+
+      const swayX = Math.sin(t * 0.7 + lotus.phase) * 5;
+      const swayY = Math.cos(t * 0.6 + lotus.phase) * 4;
+      const x = lotus.x + swayX + lotus.pushX * lotus.pushDist * zEase;
+      const y = lotus.y + swayY + lotus.pushY * lotus.pushDist * zEase;
+      const sc = 1 + zEase * (0.45 + lotus.depth * 0.7);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(sc, sc);
+      ctx.rotate(Math.sin(t * 0.35 + lotus.phase) * 0.05);
+      ctx.globalAlpha = alpha * (0.68 + lotus.depth * 0.32);
+
+      // แสงฟุ้งนุ่มๆ หลังดอกบัว
+      const bgGlow = ctx.createRadialGradient(0, 0, lotus.radius * 0.08, 0, 0, lotus.radius * 1.15);
+      bgGlow.addColorStop(0, lotus.palette.glow);
+      bgGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bgGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, lotus.radius * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // วาดกลีบทีละชั้น (จากนอกเข้าใน)
+      for (const p of lotus.petals) {
+        const breathe = Math.sin(t * 1.1 + p.phase) * 0.025;
+        ctx.save();
+        ctx.rotate(p.angle + breathe);
+
+        // พื้นกลีบโปร่งแสงสีเข้มเล็กน้อยกันแสงขาวล้น
+        ctx.globalCompositeOperation = 'source-over';
+        const baseGrad = ctx.createLinearGradient(0, 0, p.len, 0);
+        baseGrad.addColorStop(0, `hsla(${p.hue}, 70%, 16%, 0.42)`);
+        baseGrad.addColorStop(0.6, `hsla(${p.hue}, 82%, 44%, 0.32)`);
+        baseGrad.addColorStop(1, `hsla(${p.hue}, 95%, 78%, 0.42)`);
+
+        ctx.fillStyle = baseGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(p.len * 0.48, -p.wid, p.len, 0);
+        ctx.quadraticCurveTo(p.len * 0.48, p.wid, 0, 0);
+        ctx.fill();
+
+        // เส้นขอบกลีบเรืองแสง
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = `hsla(${p.hue}, 95%, 72%, 0.34)`;
+        ctx.lineWidth = 1.05;
+        ctx.stroke();
+
+        // เส้นแกนกลางกลีบ
+        ctx.strokeStyle = `hsla(${p.hue}, 90%, 75%, 0.16)`;
+        ctx.beginPath();
+        ctx.moveTo(p.len * 0.1, 0);
+        ctx.lineTo(p.len * 0.92, 0);
+        ctx.stroke();
+
+        // ขนฟุ้งรอบกลีบ
+        ctx.lineWidth = 0.7;
+        for (const h of p.hairs) {
+          ctx.strokeStyle = `hsla(${h.hue}, 95%, 78%, ${h.alpha})`;
+          ctx.beginPath();
+          ctx.moveTo(h.x1, h.y1);
+          ctx.lineTo(h.x2, h.y2);
+          ctx.stroke();
+        }
+
+        // จุดละอองบนกลีบ
+        for (const d of p.dots) {
+          ctx.fillStyle = `hsla(${d.hue}, 95%, 82%, ${d.alpha})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // เกสรสีทองกลางดอกบัว
+      ctx.globalCompositeOperation = 'lighter';
+      const coreR = lotus.radius * 0.15;
+      const coreGlow = ctx.createRadialGradient(0, 0, 1, 0, 0, coreR * 1.9);
+      coreGlow.addColorStop(0, 'rgba(255, 244, 165, 0.95)');
+      coreGlow.addColorStop(0.5, 'rgba(255, 200, 85, 0.48)');
+      coreGlow.addColorStop(1, 'rgba(255, 180, 60, 0)');
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreR * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // สร้างวงคลื่นน้ำ
+    function spawnRipple(x, y, maxR) {
+      ripples.push({
+        x, y,
+        r: lilyPad.r * 0.72,
+        maxR: maxR || lilyPad.r * 2.15,
+        alpha: 0.45
+      });
+    }
+
+    // สร้างหัวใจเรืองแสงตอนจิ้มน้องกบ
+    function spawnHearts(x, y) {
+      const count = 4;
+      for (let i = 0; i < count; i++) {
+        hearts.push({
+          x: x + rand(-24, 24),
+          y: y - rand(10, 26),
+          vx: rand(-18, 18),
+          vy: rand(-55, -32),
+          size: rand(7, 12),
+          alpha: 1,
+          hue: Math.random() < 0.7 ? rand(325, 350) : rand(140, 165),
+          wobble: rand(0, Math.PI * 2)
+        });
+      }
+    }
+
+    function drawMiniHeart(x, y, size, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      const s = size * 0.6;
+      ctx.moveTo(0, s * 0.5);
+      ctx.bezierCurveTo(-s * 1.4, -s * 0.4, -s * 0.8, -s * 1.5, 0, -s * 0.55);
+      ctx.bezierCurveTo(s * 0.8, -s * 1.5, s * 1.4, -s * 0.4, 0, s * 0.5);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // วาดใบบัวพระเอก + คลื่นน้ำ
+    function drawLilyPad(cx, cy, t, revealAlpha, padScale) {
+      const p = lilyPad;
+      const r = p.r;
+      const ay = p.aspectY;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(padScale, padScale);
+      ctx.globalAlpha = revealAlpha;
+
+      // คลื่นน้ำวงกลมแผ่ออกรอบใบบัว
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 2; i++) {
+        const waveProg = ((t * 0.22 + i * 0.5) % 1);
+        const wr = r * (0.98 + waveProg * 0.85);
+        const wa = (1 - waveProg) * 0.26 * revealAlpha;
+        ctx.strokeStyle = `rgba(100, 240, 195, ${wa})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, wr, wr * ay, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // คลื่นน้ำพิเศษตอนจิ้มกบ
+      for (const rp of ripples) {
+        ctx.strokeStyle = `rgba(130, 255, 210, ${rp.alpha * revealAlpha})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, rp.r, rp.r * ay, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // แสงสะท้อนสีเขียวมรกตใต้ผิวน้ำ
+      const waterGlow = ctx.createRadialGradient(0, 8, r * 0.15, 0, 8, r * 1.35);
+      waterGlow.addColorStop(0, 'rgba(35, 195, 125, 0.24)');
+      waterGlow.addColorStop(0.65, 'rgba(20, 130, 95, 0.10)');
+      waterGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = waterGlow;
+      ctx.beginPath();
+      ctx.ellipse(0, 8, r * 1.35, r * 1.35 * ay, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // รูปร่างใบบัวกลมมีรอยเว้า V
+      const notchHalf = 0.20;
+      const startA = p.notchAngle + notchHalf;
+      const endA = p.notchAngle + Math.PI * 2 - notchHalf;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      const steps = 80;
+      for (let i = 0; i <= steps; i++) {
+        const a = startA + (endA - startA) * (i / steps);
+        // ทำขอบใบบัวให้พลิ้วธรรมชาตินิดๆ
+        const wobble = 1 + Math.sin(a * 9) * 0.015;
+        const px = Math.cos(a) * r * wobble;
+        const py = Math.sin(a) * r * wobble * ay;
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+
+      // ลงสีพื้นใบบัวสีเขียวมรกตเรืองแสงละมุน
+      const padGrad = ctx.createRadialGradient(-r * 0.12, -r * 0.08, r * 0.05, 0, 0, r);
+      padGrad.addColorStop(0, 'rgba(72, 215, 140, 0.42)');
+      padGrad.addColorStop(0.55, 'rgba(22, 135, 84, 0.48)');
+      padGrad.addColorStop(0.92, 'rgba(32, 175, 112, 0.52)');
+      padGrad.addColorStop(1, 'rgba(130, 255, 192, 0.72)');
+      ctx.fillStyle = padGrad;
+      ctx.fill();
+
+      // ขอบใบบัวเรืองแสงสีมิ้นต์
+      ctx.shadowColor = 'rgba(110, 255, 185, 0.75)';
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = 'rgba(145, 255, 200, 0.78)';
+      ctx.lineWidth = 2.1;
+      ctx.stroke();
+      ctx.restore();
+
+      // เส้นใบแผ่ออกจากจุดกลาง
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineWidth = 1.15;
+      for (const v of p.veins) {
+        const ex = Math.cos(v.angle) * v.len;
+        const ey = Math.sin(v.angle) * v.len * ay;
+        const mx = ex * 0.52 + Math.sin(v.angle) * v.bend * r;
+        const my = ey * 0.52 - Math.cos(v.angle) * v.bend * r * ay;
+        ctx.strokeStyle = 'rgba(130, 255, 190, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(mx, my, ex, ey);
+        ctx.stroke();
+      }
+
+      // ละอองฟุ้งๆ รอบขอบใบบัว
+      ctx.lineWidth = 0.85;
+      for (const f of p.rimFuzz) {
+        const pulse = 0.7 + 0.3 * Math.sin(t * 2 + f.phase);
+        const x1 = Math.cos(f.a) * f.dist;
+        const y1 = Math.sin(f.a) * f.dist * ay;
+        const x2 = Math.cos(f.a) * (f.dist + f.len);
+        const y2 = Math.sin(f.a) * (f.dist + f.len) * ay;
+        ctx.strokeStyle = `hsla(${f.hue}, 92%, 72%, ${f.alpha * pulse})`;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // จุดแสงวิบวับบนผิวใบบัว
+      for (const d of p.surfaceDots) {
+        const tw = 0.55 + 0.45 * Math.sin(t * 2.2 + d.phase);
+        ctx.fillStyle = `hsla(${d.hue}, 95%, 78%, ${d.alpha * tw})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // หยดน้ำค้างบนใบบัว
+      for (const dw of p.dews) {
+        const dg = ctx.createRadialGradient(dw.x - dw.r * 0.3, dw.y - dw.r * 0.3, 0.5, dw.x, dw.y, dw.r);
+        dg.addColorStop(0, 'rgba(235, 255, 248, 0.92)');
+        dg.addColorStop(0.5, 'rgba(130, 245, 215, 0.45)');
+        dg.addColorStop(1, 'rgba(70, 210, 175, 0.08)');
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.arc(dw.x, dw.y, dw.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // วาดน้องกบตัวกลมๆ น่ารัก เอ๋อๆ
+    function drawDerpyFrog(cx, cy, t, revealAlpha, padScale) {
+      const s = (lilyPad.r / 170) * padScale; // สเกลอิงตามขนาดใบบัว
+      const baseX = cx - 14 * s;
+      const baseY = cy - 12 * s;
+
+      // คำนวณจังหวะกระโดด (squash & stretch)
+      let hopY = 0;
+      let sx = 1;
+      let sy = 1;
+      if (frog.hopT < 1) {
+        const p = frog.hopT;
+        if (p < 0.16) {
+          // ย่อตัวเตรียมโดด
+          const q = p / 0.16;
+          sx = 1 + 0.16 * q;
+          sy = 1 - 0.16 * q;
+        } else if (p < 0.78) {
+          // ลอยกลางอากาศ
+          const q = (p - 0.16) / 0.62;
+          hopY = -Math.sin(q * Math.PI) * 58 * s;
+          const stretch = Math.sin(q * Math.PI) * 0.12;
+          sx = 1 - stretch;
+          sy = 1 + stretch;
+        } else {
+          // ลงพื้นนุ่มๆ เด้งดึ๋ง
+          const q = (p - 0.78) / 0.22;
+          const bounce = Math.sin(q * Math.PI);
+          sx = 1 + 0.15 * bounce;
+          sy = 1 - 0.15 * bounce;
+        }
+      } else {
+        // หายใจพองๆ ยุบๆ เบาๆ
+        const breath = Math.sin(t * 2.6);
+        sx = 1 + breath * 0.035;
+        sy = 1 - breath * 0.032;
+      }
+
+      // อัปเดตจุดรับการกด (Hitbox)
+      frog.hitX = baseX;
+      frog.hitY = baseY - 26 * s + hopY;
+      frog.hitR = 62 * s;
+
+      ctx.save();
+      ctx.globalAlpha = revealAlpha;
+
+      // เงาใต้ตัวน้องกบบนใบบัว
+      const shadowScale = Math.max(0.55, 1 + hopY / (130 * s));
+      ctx.fillStyle = 'rgba(2, 24, 15, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(baseX, baseY + 6 * s, 36 * s * shadowScale, 14 * s * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ย้ายจุดหมุนไปที่ฐานตัวน้องกบ
+      ctx.translate(baseX, baseY + hopY);
+      ctx.scale(s * sx, s * sy);
+
+      const glowStroke = '#b8ffcf';
+      const bodyFillTop = 'rgba(135, 248, 175, 0.44)';
+      const bodyFillBot = 'rgba(42, 178, 108, 0.52)';
+
+      // ขาหลังป้อมๆ พับไว้ข้างลำตัว
+      ctx.save();
+      ctx.fillStyle = 'rgba(65, 200, 128, 0.45)';
+      ctx.strokeStyle = glowStroke;
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = 'rgba(120, 255, 180, 0.65)';
+      ctx.shadowBlur = 10;
+
+      // ขาหลังซ้าย
+      ctx.beginPath();
+      ctx.ellipse(-34, -10, 14, 11, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // ขาหลังขวา
+      ctx.beginPath();
+      ctx.ellipse(34, -10, 14, 11, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // ลำตัวกลมป้อมเหมือนโมจิ
+      ctx.save();
+      const bodyGrad = ctx.createRadialGradient(-8, -38, 6, 0, -24, 46);
+      bodyGrad.addColorStop(0, bodyFillTop);
+      bodyGrad.addColorStop(1, bodyFillBot);
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = glowStroke;
+      ctx.lineWidth = 2.4;
+      ctx.shadowColor = 'rgba(125, 255, 185, 0.72)';
+      ctx.shadowBlur = 14;
+
+      ctx.beginPath();
+      ctx.moveTo(-36, -6);
+      ctx.bezierCurveTo(-40, -34, -28, -54, 0, -54);
+      ctx.bezierCurveTo(28, -54, 40, -34, 36, -6);
+      ctx.bezierCurveTo(32, 8, -32, 8, -36, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // พุงกลมๆ สีสว่างนุ่มๆ
+      ctx.fillStyle = 'rgba(215, 255, 228, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 22, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // โหนกตาโตๆ 2 ข้างอยู่ห่างกันหน่อยให้ดูเอ๋อๆ น่ารัก
+      const eyeLX = -17, eyeRX = 17, eyeY = -52;
+      const drawEyeBump = (ex) => {
+        ctx.save();
+        ctx.fillStyle = 'rgba(95, 225, 150, 0.55)';
+        ctx.strokeStyle = glowStroke;
+        ctx.lineWidth = 2.3;
+        ctx.shadowColor = 'rgba(125, 255, 185, 0.7)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(ex, eyeY, 13.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawEyeBump(eyeLX);
+      drawEyeBump(eyeRX);
+
+      // ดวงตา (ปกติเอ๋อๆ / กะพริบตา / ดีใจตอนกระโดด)
+      const isHappy = t < frog.happyUntil;
+      const isBlinking = frog.blinkT > 0;
+
+      if (isHappy) {
+        // ตาโค้งแฮปปี้ ^ ^
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(eyeLX, eyeY + 2, 6, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(eyeRX, eyeY + 2, 6, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      } else if (isBlinking) {
+        // เส้นหลับตา - -
+        ctx.strokeStyle = '#e8fff2';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(eyeLX - 6, eyeY);
+        ctx.lineTo(eyeLX + 6, eyeY);
+        ctx.moveTo(eyeRX - 6, eyeY);
+        ctx.lineTo(eyeRX + 6, eyeY);
+        ctx.stroke();
+      } else {
+        // ตาขาวกลมโต + ตาดำเหล่นิดๆ แบบเอ๋อๆ น่ารัก
+        const drawGoofyEye = (ex, derpOffset) => {
+          ctx.fillStyle = '#f6fff9';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, 9.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          const px = ex + frog.lookX + derpOffset;
+          const py = eyeY + frog.lookY;
+          ctx.fillStyle = '#0d2218';
+          ctx.beginPath();
+          ctx.arc(px, py, 5.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // ประกายตาวิ้งๆ
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(px - 1.8, py - 1.8, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        // ข้างซ้ายมองออกนิด ข้างขวามองตรง = เอ๋อขั้นสุดแต่น่ารักมาก
+        drawGoofyEye(eyeLX, -1.1);
+        drawGoofyEye(eyeRX, 1.2);
+      }
+
+      // แก้มชมพูเรืองแสง
+      ctx.save();
+      ctx.fillStyle = isHappy ? 'rgba(255, 130, 195, 0.72)' : 'rgba(255, 135, 195, 0.46)';
+      ctx.shadowColor = 'rgba(255, 125, 190, 0.8)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.ellipse(-22, -31, 6.8, 4.0, 0, 0, Math.PI * 2);
+      ctx.ellipse(22, -31, 6.8, 4.0, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // ปากเอ๋อๆ (เส้นโค้งกว้างน่ารัก / อ้าปากนิดๆ ตอนดีใจ)
+      ctx.strokeStyle = '#e8fff2';
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (isHappy) {
+        ctx.moveTo(-10, -34);
+        ctx.quadraticCurveTo(0, -24, 10, -34);
+      } else {
+        // ปากกว้างยิ้มมึนๆ นิดๆ
+        ctx.moveTo(-11, -33);
+        ctx.quadraticCurveTo(0, -29.5, 11, -33);
+      }
+      ctx.stroke();
+
+      // มือป้อมๆ 2 ข้างวางเรียบร้อยบนใบบัว
+      ctx.strokeStyle = glowStroke;
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      // มือซ้าย
+      ctx.moveTo(-14, -14);
+      ctx.quadraticCurveTo(-17, -2, -13, 3);
+      ctx.moveTo(-13, 3); ctx.lineTo(-17, 5);
+      ctx.moveTo(-13, 3); ctx.lineTo(-10, 6);
+      // มือขวา
+      ctx.moveTo(14, -14);
+      ctx.quadraticCurveTo(17, -2, 13, 3);
+      ctx.moveTo(13, 3); ctx.lineTo(17, 5);
+      ctx.moveTo(13, 3); ctx.lineTo(10, 6);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // วาดลูกศรลายมือโค้งๆ + ป้าย me / you
+    function drawLabels(cx, cy, t) {
+      if (state !== 'REVEAL' && zoom < 0.92) return;
+
+      const elapsed = state === 'REVEAL' ? (t - revealTime) : 0;
+      const r = lilyPad.r;
+      const scale = r / 170;
+
+      // ป้าย "me" ชี้ไปที่น้องกบ (ค่อยๆ ขึ้นก่อน)
+      const meAlpha = Math.max(0, Math.min(1, (elapsed - 0.15) / 0.9)) * Math.min(1, (zoom - 0.85) / 0.15);
+      // ป้าย "you" ชี้ไปที่ใบบัว (ตามมาติดๆ)
+      const youAlpha = Math.max(0, Math.min(1, (elapsed - 0.65) / 0.9)) * Math.min(1, (zoom - 0.85) / 0.15);
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // --- ป้าย me > ชี้น้องกบ ---
+      if (meAlpha > 0.01) {
+        const mx = cx - r * 0.96;
+        const my = cy - r * 0.68;
+
+        ctx.save();
+        ctx.globalAlpha = meAlpha;
+        ctx.font = `600 ${Math.round(32 * scale)}px "Caveat", cursive`;
+        ctx.fillStyle = '#ffe1f4';
+        ctx.shadowColor = 'rgba(255, 135, 210, 0.65)';
+        ctx.shadowBlur = 12;
+        ctx.textAlign = 'center';
+        ctx.fillText('me', mx, my);
+
+        // ลูกศรโค้งชี้ไปหาน้องกบ
+        const sx = mx + 22 * scale;
+        const sy = my + 4 * scale;
+        const ex = cx - 64 * scale;
+        const ey = cy - 68 * scale;
+        const ctrlX = (sx + ex) * 0.5 + 16 * scale;
+        const ctrlY = sy - 18 * scale;
+
+        ctx.strokeStyle = 'rgba(255, 215, 240, 0.82)';
+        ctx.lineWidth = 1.9 * scale;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
+        ctx.stroke();
+
+        // หัวลูกศร >
+        const ang = Math.atan2(ey - ctrlY, ex - ctrlX);
+        const head = 9 * scale;
+        ctx.beginPath();
+        ctx.moveTo(ex - Math.cos(ang - 0.55) * head, ey - Math.sin(ang - 0.55) * head);
+        ctx.lineTo(ex, ey);
+        ctx.lineTo(ex - Math.cos(ang + 0.55) * head, ey - Math.sin(ang + 0.55) * head);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- ป้าย you > ชี้ใบบัว ---
+      if (youAlpha > 0.01) {
+        const yx = cx + r * 0.98;
+        const yy = cy - r * 0.42;
+
+        ctx.save();
+        ctx.globalAlpha = youAlpha;
+        ctx.font = `600 ${Math.round(33 * scale)}px "Caveat", cursive`;
+        ctx.fillStyle = '#c8ffe2';
+        ctx.shadowColor = 'rgba(100, 255, 180, 0.72)';
+        ctx.shadowBlur = 12;
+        ctx.textAlign = 'center';
+        ctx.fillText('you', yx, yy);
+
+        // ลูกศรโค้งชี้ลงมาที่ใบบัว
+        const sx = yx - 16 * scale;
+        const sy = yy + 10 * scale;
+        const ex = cx + r * 0.62;
+        const ey = cy - r * 0.02;
+        const ctrlX = yx - 10 * scale;
+        const ctrlY = ey - 18 * scale;
+
+        ctx.strokeStyle = 'rgba(185, 255, 220, 0.85)';
+        ctx.lineWidth = 1.9 * scale;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
+        ctx.stroke();
+
+        const ang = Math.atan2(ey - ctrlY, ex - ctrlX);
+        const head = 9 * scale;
+        ctx.beginPath();
+        ctx.moveTo(ex - Math.cos(ang - 0.55) * head, ey - Math.sin(ang - 0.55) * head);
+        ctx.lineTo(ex, ey);
+        ctx.lineTo(ex - Math.cos(ang + 0.55) * head, ey - Math.sin(ang + 0.55) * head);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // ควบคุมการเริ่มซูมเข้าไปหาใบบัว
+    function startZoomIn() {
+      if (state !== 'GARDEN') return;
+      state = 'ZOOMING';
+      zoomStart = performance.now();
+      lookBtn.classList.add('hidden');
+      lookBtn.classList.remove('visible');
+    }
+
+    // ควบคุมการกดดูซ้ำ (ย้อนกลับไปสวนดอกบัว)
+    function startReturn() {
+      if (state !== 'REVEAL') return;
+      state = 'RETURNING';
+      zoomStart = performance.now();
+      capFirst.classList.remove('show');
+      capSecond.classList.remove('show');
+      tapHint.classList.remove('show');
+      replayBtn.classList.remove('visible');
+    }
+
+    lookBtn.addEventListener('click', startZoomIn);
+    replayBtn.addEventListener('click', startReturn);
+
+    // แตะที่น้องกบหรือใบบัวตอนเฉลย -> น้องกบกระโดด + หัวใจลอย + คลื่นน้ำ
+    function handleCanvasTap(clientX, clientY) {
+      if (state !== 'REVEAL') return;
+      const distFrog = Math.hypot(clientX - frog.hitX, clientY - frog.hitY);
+      const padCx = W * 0.5;
+      const padCy = H * 0.47;
+      const distPad = Math.hypot((clientX - padCx), (clientY - padCy) / lilyPad.aspectY);
+
+      if (distFrog < frog.hitR * 1.35 || distPad < lilyPad.r * 1.15) {
+        if (frog.hopT >= 0.85) {
+          frog.hopT = 0;
+        }
+        frog.happyUntil = performance.now() * 0.001 + 1.1;
+        spawnHearts(frog.hitX, frog.hitY - 12);
+        spawnRipple(padCx, padCy, lilyPad.r * 2.3);
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      handleCanvasTap(e.clientX, e.clientY);
+    });
+
+    // โชว์ปุ่ม Look closer? หลังเปิดเว็บมา 2.2 วินาที
+    function scheduleLookButton() {
+      clearTimeout(btnTimer);
+      lookBtn.classList.remove('hidden');
+      btnTimer = setTimeout(() => {
+        if (state === 'GARDEN') {
+          lookBtn.classList.add('visible');
+        }
+      }, 2200);
+    }
+
+    let lastNow = performance.now();
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastNow) * 0.001);
+      lastNow = now;
+      const t = now * 0.001;
+
+      // อัปเดตความคืบหน้าการซูม
+      if (state === 'ZOOMING') {
+        const p = Math.min(1, (now - zoomStart) / ZOOM_DURATION);
+        zoom = p;
+        if (p >= 1) {
+          state = 'REVEAL';
+          revealTime = t;
+          setTimeout(() => {
+            if (state === 'REVEAL') {
+              capFirst.classList.add('show');
+              capSecond.classList.add('show');
+              tapHint.classList.add('show');
+              replayBtn.classList.add('visible');
+            }
+          }, 1150);
+        }
+      } else if (state === 'RETURNING') {
+        const p = Math.min(1, (now - zoomStart) / 1700);
+        zoom = 1 - p;
+        if (p >= 1) {
+          state = 'GARDEN';
+          zoom = 0;
+          scheduleLookButton();
+        }
+      }
+
+      const zEase = easeInOutCubic(zoom);
+
+      // อัปเดตแอนิเมชันน้องกบ (กระโดด, กะพริบตา, กลอกตาเอ๋อๆ)
+      if (frog.hopT < 1) {
+        frog.hopT = Math.min(1, frog.hopT + dt * 1.65);
+      }
+      if (t > frog.nextBlink) {
+        frog.blinkT = 0.14;
+        frog.nextBlink = t + rand(2.4, 5.2);
+      }
+      if (frog.blinkT > 0) {
+        frog.blinkT = Math.max(0, frog.blinkT - dt);
+      }
+      if (t > frog.nextLook) {
+        frog.targetLookX = rand(-2.2, 2.2);
+        frog.targetLookY = rand(-1.5, 1.5);
+        frog.nextLook = t + rand(1.6, 3.8);
+      }
+      frog.lookX += (frog.targetLookX - frog.lookX) * Math.min(1, dt * 6);
+      frog.lookY += (frog.targetLookY - frog.lookY) * Math.min(1, dt * 6);
+
+      // อัปเดตคลื่นน้ำ & หัวใจ
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        ripples[i].r += dt * lilyPad.r * 0.95;
+        ripples[i].alpha -= dt * 0.36;
+        if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+      }
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        h.x += (h.vx + Math.sin(t * 5 + h.wobble) * 14) * dt;
+        h.y += h.vy * dt;
+        h.alpha -= dt * 0.65;
+        if (h.alpha <= 0) hearts.splice(i, 1);
+      }
+
+      // พื้นหลังกลางคืน (ค่อยๆ เปลี่ยนจากม่วงมืดเป็นเขียวมรกตมืดตอนซูมเจอใบบัว)
+      const bgR = Math.round(5 - zEase * 3);
+      const bgG = Math.round(3 + zEase * 10);
+      const bgB = Math.round(12 - zEase * 2);
+      ctx.fillStyle = `rgb(${bgR}, ${bgG}, ${bgB})`;
+      ctx.fillRect(0, 0, W, H);
+
+      // ฉากที่ 2: ใบบัว + น้องกบ (ซ่อนสนิทตอนอยู่ที่สวนดอกบัว และค่อยๆ โผล่ตอนซูมเข้าไป)
+      if (zEase > 0.18) {
+        const revealProg = Math.min(1, (zEase - 0.18) / 0.82);
+        const padAlpha = easeOutCubic(revealProg);
+        const padScale = 0.35 + 0.65 * easeOutCubic(revealProg);
+        const padCx = W * 0.5;
+        const padCy = H * 0.47 + Math.sin(t * 1.1) * 4;
+
+        drawLilyPad(padCx, padCy, t, padAlpha, padScale);
+        drawDerpyFrog(padCx, padCy, t, padAlpha, padScale);
+        drawLabels(padCx, padCy, t);
+
+        // วาดหัวใจเรืองแสง
+        for (const h of hearts) {
+          drawMiniHeart(h.x, h.y, h.size, `hsl(${h.hue}, 95%, 74%)`, h.alpha);
+        }
+      }
+
+      // ฉากที่ 1: สวนดอกบัวหลากสี (แหวกออกและจางหายเมื่อซูม)
+      if (zEase < 0.98) {
+        for (const lotus of lotuses) {
+          drawLotus(lotus, t, zEase);
+        }
+      }
+
+      // ละอองหิ่งห้อยลอยทั่วฉาก
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const f of fireflies) {
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        if (f.y < -10) { f.y = H + 10; f.x = rand(0, W); }
+        if (f.x < -10) f.x = W + 10;
+        if (f.x > W + 10) f.x = -10;
+
+        const hue = f.hueGarden * (1 - zEase) + f.huePad * zEase;
+        const alpha = 0.18 + 0.52 * (0.5 + 0.5 * Math.sin(t * 2.2 + f.phase));
+        ctx.fillStyle = `hsla(${hue}, 95%, 78%, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', initScene);
+    initScene();
+    scheduleLookButton();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
